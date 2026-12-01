@@ -1,5 +1,5 @@
 target/
 /*.json
-scratch
+scratch*
 /notes/*
 day-*.txt
