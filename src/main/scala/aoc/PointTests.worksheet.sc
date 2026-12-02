@@ -4,6 +4,8 @@ import aoc.*
 Point(3,4).xy
 aoc.xy(Point(3,4))
 
+Point(3,4) * 2
+
 val area = aoc.Area(0 to 2, 0 to 2)
 
 import collection.immutable.NumericRange
@@ -12,6 +14,8 @@ NumericRange(0L, 4L, 1L)
 
 def foo[N : Integral](n: N) =
   NumericRange(n, n, n)
+
+val foo: Long = aoc.Area(0 to 1000000, 0 to 1000000).size[Long]
 
 area.expand == aoc.Area(-1 to 3, -1 to 3)
 area.size
@@ -179,8 +183,39 @@ range.intersect(Interval(-2, 2))
 range.intersect(Interval(2, 8))
 range.intersect(Interval(-2, 12))
 
+// 1..20
+// -2..2, 8..12, 18..22
+// 3..20
+// 3..7 13..20
+
 Interval(1L, 10L).diff(Interval(8L, 12L))
 Interval(1L, 10L).diff(Interval(3L, 5L))
 Interval(1L, 10L).diff(Interval(-5L, 5L))
 Interval(1L, 10L).diff(Interval(-5L, 15L))
 Interval(1L, 10L).diff(Interval(15L, 25L))
+
+
+// Line tests
+
+Line(Point(0,0), Point(0,2))
+Line(Point(0,0), Point(0,2)).size
+Line(Point(0,0), Point(0,2)).size == 3
+
+Line(Point(0,0), Point(0,2)).contains(Point(0,0))
+Line(Point(0,0), Point(0,2)).contains(Point(0,2))
+Line(Point(0,0), Point(0,2)).contains(Point(0,3))
+
+Line(Point(3,4), Point(5,6)).points
+assert(Line(Point(3,4), Point(5,6)).contains(Point(4,5)))
+assert(!Line(Point(3,4), Point(5,6)).contains(Point(5,5)))
+assert(!Line(Point(3,4), Point(5,6)).contains(Point(4,4)))
+
+Interval(0 to 2).shift(5)
+Interval(0 to 2).expand(1)
+Interval(0 to 2).expand(-1)
+Interval(0 to 1).expand(-1) // <- should error
+
+
+
+
+//
