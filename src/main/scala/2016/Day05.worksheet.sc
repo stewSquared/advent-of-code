@@ -1,5 +1,7 @@
 import java.security.MessageDigest
 
+import collection.immutable.SortedMap
+
 import aoc.{Point, Dir}
 
 val input = aoc.util.input(2016, 5).head
@@ -17,31 +19,13 @@ val ans1 = Iterator.from(0)
   .take(8)
   .mkString
 
-val chars = collection.mutable.Map.empty[Int, Char]
-
-// for
-//   i <- Iterator.from(0)
-//   sum = md5(input + i)
-//   if sum.startsWith("00000")
-//   pos = sum(5).asDigit
-//   if (0 until 8).contains(pos)
-//   if !chars.contains(pos)
-// do chars(pos) = sum(6)
-
-// val ans2 = chars.toList.sortBy(_._1).map(_._2).mkString
-
-// val posChars = LazyList.from:
-//   Iterator.from(0)
-//     .map(i => md5(input + i))
-//     .filter(_.startsWith("00000"))
-//     .collect:
-//       case sum if sum.startsWith("00000") =>
-//         sum(5) -> sum(6)
-//     .filter:
-//       case (pos, char) => ('0' until '8').contains(pos)
-
-// val ans2 = ('0' until '8').map: i =>
-//   posChars.collectFirst:
-//     case (pos, char) if pos == i => char
-//   .get
-// .mkString
+val ans2 = Iterator.from(0)
+  .map(i => md5(input + i))
+  .collect:
+    case sum if sum.startsWith("00000") => sum(5).asDigit -> sum(6)
+  .filter:
+    case (index, char) => (0 until 8).contains(index)
+  .scanLeft(SortedMap.empty[Int, Char]):
+    case (acc, (i, c)) => if acc.contains(i) then acc else acc.updated(i, c)
+  .find(_.keys.size == 8)
+  .get.values.mkString
