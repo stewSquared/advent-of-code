@@ -21,11 +21,8 @@ case class Room(name: String, id: Int, checksum: String):
   def isReal: Boolean = checksum == genCheck
 
   def decrypt: Room =
-    val decryptedName =
-      def rot(c: Char): Char =
-        ((((c - 'a') + id) % 26) + 'a').toChar
-      name.map(c => if c.isLetter then rot(c) else c)
-    this.copy(name = decryptedName )
+    def rot(c: Char) = ((c - 'a' + id) % 26 + 'a').toChar
+    this.copy(name = name.map(c => if c.isLetter then rot(c) else c))
 
 object Room:
   def parse(line: String) = line match
@@ -37,10 +34,13 @@ val validRooms = rooms.filter(_.isReal)
 
 val ans1 = validRooms.map(_.id).sum
 
-validRooms.map(_.decrypt) foreach println
+validRooms.map(_.decrypt.name) foreach println
 
-val candidates = validRooms.map(_.decrypt).filter(r => r.name.contains("north"))
+val northPoleRoom = for
+  room <- rooms
+  if room.isReal
+  name = room.decrypt.name
+  if name.contains("north") && name.contains("pole")
+yield room.id
 
-candidates foreach println
-
-//
+val ans2 = northPoleRoom.head

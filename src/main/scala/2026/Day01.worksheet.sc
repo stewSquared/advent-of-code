@@ -7,4 +7,3 @@ val sorted = counts.toVector.sortBy(_._2).map(_._1)
 val ans1 = sorted.takeRight(3).product
 
 val ans2 = sorted.take(3).product
-//

@@ -4,9 +4,6 @@ import aoc.{Point, Dir}
 
 val commands = input.split((", ")).toList
 
-commands foreach println
-// small jumps enough to throw into a set
-
 val states = commands.scanLeft((Point.origin, Dir.N)):
   case ((pos, dir), command) =>
     val turn = command.head
@@ -28,7 +25,7 @@ type State = (Point, Dir)
 def find(visited: Set[Point], lastPos: Point, toVisit: List[State]): Option[Point] =
   toVisit.headOption.flatMap:
     case (nextPos, _) =>
-      val newPoints = aoc.Line(lastPos, nextPos).points.toList.tail
+      val newPoints = aoc.Line(lastPos, nextPos).points.tail
       newPoints.find(visited.contains).orElse:
         find(visited ++ newPoints, nextPos, toVisit.tail)
 

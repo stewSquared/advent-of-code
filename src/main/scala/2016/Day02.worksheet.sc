@@ -2,8 +2,6 @@ import aoc.{Point, Dir}
 
 val input = aoc.util.input(2016, 2).toList
 
-input foreach println
-
 val lines = input.map: str =>
   str.map:
     case 'U' => Dir.N
@@ -12,15 +10,16 @@ val lines = input.map: str =>
     case 'R' => Dir.E
   .toList
 
-lines.size
+type Keypad = Map[Point, Char]
 
-def move(keypad: Map[Point, Char])(start: Point, dir: Dir): Point =
-  val next = start.move(dir)
-  if keypad.contains(next) then next else start
+def key(keypad: Keypad, directions: List[Dir]): Char =
+  val end = directions.foldLeft(Point.origin): (pos, dir) =>
+    val next = pos.move(dir)
+    if keypad.contains(next) then next else pos
+  keypad(end)
 
-def code(keypad: Map[Point, Char], lines: List[List[Dir]]): String =
-  val positions = lines.map(_.foldLeft(Point.origin)(move(keypad)))
-  positions.map(keypad).mkString
+def code(keypad: Keypad, lines: List[List[Dir]]) =
+  lines.map(key(keypad, _)).mkString
 
 val keypad1 = Map[Point, Char](
   Point.origin.u.l -> '1',
@@ -53,5 +52,3 @@ val keypad2 = Map[Point, Char](
 )
 
 val ans2 = code(keypad2, lines)
-
-//
