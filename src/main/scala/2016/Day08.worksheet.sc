@@ -1,5 +1,3 @@
-import java.security.MessageDigest
-
 import aoc.{Point, Area, Line}
 
 val commands = aoc.util.input(2016, 8).toVector
@@ -71,5 +69,3 @@ displays.zip(commands).foreach: (d, c) =>
   println()
 
 draw(endDisplay)
-
-//

@@ -1,5 +1,3 @@
-import java.security.MessageDigest
-
 import aoc.{Point, Dir}
 
 val input = aoc.util.input(2016, 7).toVector
