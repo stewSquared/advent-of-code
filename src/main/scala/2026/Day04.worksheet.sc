@@ -1,20 +1,13 @@
 val input = aoc.util.input(2026, 4).toVector
 
-input.map(_.length).sum
-
-def numDistinct(segment: String): Int =
-  // empty set should be 1
-  (segment.toSet - '?').size
+def numDistinct(seg: Seq[Char]) = "roygbv".count(seg.contains).max(1)
 
 def fewest(barcode: String): Int =
-  val d = numDistinct(barcode)
-  if d == 0 then 1 else
-    (d to barcode.length).find: n =>
-      val padding = "?" * (n - barcode.length % n)
-      val segments = (barcode + padding).sliding(n, n)
-      segments.toVector.transpose.forall: col =>
-        (col.toSet - '?').size <= 1
-    .get
+  (1 to barcode.length).find: segLength =>
+    val segments = barcode.grouped(segLength)
+      .map(_.padTo(segLength, '?')).toVector
+    segments.transpose.forall(numDistinct(_) == 1)
+  .get
 
-input.map(fewest).sum
-fewest(input.mkString)
+val ans1 = input.map(fewest).sum
+val ans2 = fewest(input.mkString)
