@@ -29,7 +29,16 @@ enum Tile(val cost: Int):
     case NE => true
     case NW => true
 
-  override def toString: String = Tile.revMapping(this).toString
+  def toChar: Char = this match
+    case Obstruction => '\u2588'
+    case Damaged => '\u2591'
+    case NS => '\u2551'
+    case EW => '\u2550'
+    case SE => '\u2554'
+    case SW => '\u2557'
+    case NE => '\u255A'
+    case NW => '\u255D'
+
 
 object Tile:
   val mapping = Map[Char, Tile](
@@ -116,13 +125,17 @@ val endState = states.zip(states.tail).collectFirst:
 
 endState.values.size
 
+println:
+  area.draw: p =>
+    endState(p).toChar
+
 val ans1 = endState.cost
 
-states.take(4).foreach: state =>
-  println:
-    area.draw: p =>
-      Tile.revMapping(state(p))
-  println()
+// states.take(4).foreach: state =>
+//   println:
+//     area.draw: p =>
+//       Tile.revMapping(state(p))
+//   println()
 
 mainBoard.infer(Point(0,1))
 mainBoard.tileAt(Point(0,1))
