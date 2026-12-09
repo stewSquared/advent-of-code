@@ -80,29 +80,20 @@ extension(board: Board)
     else Tile.Obstruction
 
   def infer(p: Point): Option[Tile] =
-    val adj = for
+    val openDirs = for
       d <- Dir.values.toList
-      q = p.move(d)
-      if inBounds(q)
-      tile = board(q)
-      // tile = tileAt(q)
+      tile = tileAt(p.move(d))
       if tile.openTo(d.reverse)
-    yield (tile, d)
+    yield (d, tile)
 
-    val (damaged, undamaged) = adj.partition:
-      case (Tile.Damaged, d) => true
-      case _ => false
-
-    import util.chaining.*
-
-    Option.when(undamaged.size == 2):
-      val List((_, d1), (_, d2)) = undamaged
+    Option.when(openDirs.size == 2):
+      val List((d1, _), (d2, _)) = openDirs
       Tile.traceFrom(d1, d2)
     .orElse:
-      Option.when(adj.size == 2):
-        val List((_, d1), (_, d2)) = adj
+      val traces = openDirs.filter(_._2.isTrace)
+      Option.when(traces.size == 2):
+        val List((d1, _), (d2, _)) = traces
         Tile.traceFrom(d1, d2)
-    // .tap(println)
   end infer
 
   def cost: Long =
@@ -146,23 +137,16 @@ extension(board: Board)
   def tunnel(exit: Point): (Point, Int) =
     assert(tileAt(exit).isTrace)
     def search(from: Point, dist: Int, visited: Set[Point]): (Point, Int) =
-      println(s"tunnel search: $from")
       if tileAt(from).isDamaged then (from, dist) else
         val (p1, p2) = connectedBy(from)
-        println(s"candidates: $p1 $p2")
         if visited(p1) then
-          println(s"going to $p2")
           search(p2, dist+1, visited+from)
         else
-          println(s"going to $p1")
           search(p1, dist+1, visited+from)
     val back =
       val (p1, p2) = connectedBy(exit)
       if tileAt(p1).isDamaged then p1 else p2
-    // not expecting tunnels of dist 2
-    search(exit, 1, Set(back)).tap:
-      case (p, d) => assert(d != 2)
-     // TODO: verify - should we start at 1?
+    search(exit, 1, Set(back))
 
   def longestPathFrom(start: Point) =
     import collection.mutable.{Map, PriorityQueue}

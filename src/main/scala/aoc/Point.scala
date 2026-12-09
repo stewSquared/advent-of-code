@@ -47,6 +47,8 @@ case class Point(x: Int, y: Int):
     else
       if y > 0 then Dir.S else Dir.N
 
+  def dirTo(p: Point): Dir = (p - this).toDir
+
   def adjacent = Set(n, s, e, w)
   def surrounding = Set(n, s, e, w, ne, se, nw, sw)
 
