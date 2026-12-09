@@ -40,6 +40,13 @@ case class Point(x: Int, y: Int):
     case Dir.E => eRepeat(times)
     case Dir.W => wRepeat(times)
 
+  def toDir: Dir =
+    assert(x != y)
+    if x.abs > y.abs then
+      if x > 0 then Dir.E else Dir.W
+    else
+      if y > 0 then Dir.S else Dir.N
+
   def adjacent = Set(n, s, e, w)
   def surrounding = Set(n, s, e, w, ne, se, nw, sw)
 
