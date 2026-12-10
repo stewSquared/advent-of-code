@@ -16,6 +16,8 @@ enum Tile(val cost: Int):
   case NE extends Tile(11)
   case NW extends Tile(13)
 
+  def isObstructed = this == Obstruction
+  def isDamaged = this == Damaged
   def isTrace: Boolean = this match
     case NS | EW | SE | SW | NE | NW => true
     case _ => false
@@ -25,14 +27,6 @@ enum Tile(val cost: Int):
     case (Dir.S, Damaged|NS|SE|SW) => true
     case (Dir.E, Damaged|EW|NE|SE) => true
     case (Dir.W, Damaged|EW|NW|SW) => true
-    case _ => false
-
-  def isObstructed = this match
-    case Obstruction => true
-    case _ => false
-
-  def isDamaged = this match
-    case Damaged => true
     case _ => false
 
   override def toString = this.toChar.toString
@@ -79,10 +73,12 @@ extension(board: Board)
     if inBounds(p) then board(p)
     else Tile.Obstruction
 
-  def infer(p: Point): Option[Tile] =
+  def infer(p: Point, loops: Map[Point, Point] = Map.empty): Option[Tile] =
     val openDirs = for
       d <- Dir.values.toList
-      tile = tileAt(p.move(d))
+      q = p.move(d)
+      if !loops.contains(p) || (loops(p) != q)
+      tile = tileAt(q)
       if tile.openTo(d.reverse)
     yield (d, tile)
 
@@ -118,55 +114,21 @@ extension(board: Board)
       val exits = Dir.values.flatMap: d =>
         val t = tileAt(p.move(d))
         Option.when(t.isTrace && t.openTo(d.reverse))(p -> d)
-      // assert(exits.size == 1, s"should have already been inferred: findExit($p)")
       exits.toList
     patch.toList.flatMap(findExit)
 
-  def repair(patch: Patch): Option[(Board, Point, Point)] =
-    val tunnelDirs = findExits(patch).toMap
+  def repairPatch(patch: Patch): Board =
+    val loops = findExits(patch).map:
+      case (p, d) => p -> tunnel(p -> d)
+    .filter:
+      case (start, end) => patch.contains(end)
+    .toMap
 
-    val (loops, connections) = tunnelDirs
-      .map:
-        case (p, d) => p -> tunnel(p -> d)
-      .partition:
-        case (start, end) => patch.contains(end)
-
-    def search(start: (Point, Dir), end: Point, blocked: Set[Point]): List[Map[Point, Tile]] =
-      // println(start)
-      val (p, back) = start
-      require(blocked(p), s"$start should be blocked to avoid loop")
-      require(patch.contains(p))
-      if p == end then
-        if patch.forall(blocked) then
-          val trace = Tile.traceFrom(back, tunnelDirs(end))
-          List(Map(p -> trace))
-        else Nil.tap(_ => "reached end without blocking loops")
-      else if loops.contains(p) && !blocked(loops(p)) then
-        val exit = loops(p)
-        assert(p != exit)
-        if blocked(exit) then Nil.tap(_ => println("giving up")) else
-          search(exit -> tunnelDirs(exit), end, blocked + exit).map: traces =>
-            traces + (p -> Tile.traceFrom(back, tunnelDirs(p)))
-      else
-        for
-          // TODO: reuse infer?
-          forward <- Dir.values.toList.filterNot(_ == back)
-          q = p.move(forward)
-          if !blocked(q)
-          if tileAt(q).isDamaged
-          traces <- search(q -> forward.reverse, end, blocked + q)
-        yield traces + (p -> Tile.traceFrom(back, forward))
-
-    Option.when(connections.sizeIs == 2):
-      val List(start, end) = connections.keys.toList
-      val options = search(start -> tunnelDirs(start), end, Set(start))
-      assert(options.sizeIs == 1, s"more than one solution found for patch at ${patch.head}")
-      (options.head, start, end)
-
-    // if connections.sizeIs != 2 then Nil else
-    //   val List(start, end) = connections.keys.toList
-    //   search(start -> tunnelDirs(start), end, Set(start)).map: r =>
-    //     (r, start, end)
+    val inferences = patch.iterator.flatMap(p => infer(p, loops).map(p -> _)).toMap
+    val newBoard = board.concat(inferences)
+    val remaining = patch.diff(inferences.keySet)
+    if remaining == patch then newBoard
+    else newBoard.repairPatch(remaining)
 
   def repairFull: Board =
     def findPatches(board: Board, ps: List[Patch]): List[Patch] =
@@ -179,13 +141,11 @@ extension(board: Board)
     def loop(board: Board, patches: List[Patch]): Board =
       println(s"repairing ${patches.size} patches")
       if patches.isEmpty then board else
-        val repairs = patches.flatMap(board.repair)
-        val newBoard = repairs.foldLeft(board):
-          case (board, (r, _, _)) => board ++ r
-        val patchesRemaining = patches.filter: p =>
-          newBoard.tileAt(p.head).isDamaged
-        if patchesRemaining.size == patches.size then newBoard
-        else loop(newBoard, patchesRemaining)
+        val repaired = patches.foldLeft(board):
+          case (board, patch) => board.repairPatch(patch)
+        val remaining = findPatches(repaired, Nil)
+        if remaining.size == patches.size then repaired
+        else loop(repaired, remaining)
 
     loop(board, findPatches(board, Nil))
 
@@ -209,10 +169,6 @@ extension(board: Board)
     require(tileAt(p).isDamaged)
     require(tileAt(p.move(d)).isTrace)
     search(p.move(d), Set(p))
-
-  // def repair: Board =
-  //   val start = board.values.find(_.isDamaged).get
-  //   board ++ longestPathFrom(start)
 
 type Board = Map[Point, Tile]
 type Patch = Set[Point]
@@ -242,14 +198,10 @@ type Patch = Set[Point]
   println(ans1)
 
   val repaired = endState.repairFull
+  val ans2 = repaired.cost
 
   println:
     area.draw: p =>
       repaired.tileAt(p).toChar
 
-  println(repaired.cost)
-  // 8337627621 too low
-
-  // println:
-  //   area.draw: p =>
-  //     endState(p).toChar
+  println(ans2)
