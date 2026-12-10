@@ -113,18 +113,33 @@ extension(board: Board)
         search(visited.union(current), next)
     search(visited = Set.empty, current = Set(p))
 
-  def findExits(patch: Patch): Set[Point] =
-    def findExit(p: Point): Option[Point] =
+  def findExits(patch: Patch): List[(Point, Dir)] =
+    def findExit(p: Point): Option[(Point, Dir)] =
       val exits = Dir.values.flatMap: d =>
-        val q = p.move(d)
-        val t = tileAt(q)
-        Option.when(t.isTrace && t.openTo(d.reverse))(q)
+        val t = tileAt(p.move(d))
+        Option.when(t.isTrace && t.openTo(d.reverse))(p -> d)
       assert(exits.size == 1, "should have already been inferred")
       exits.headOption
-    patch.flatMap(findExit)
+    patch.toList.flatMap(findExit)
 
-  def repair(damaged: Point): List[(Board, Point, Point)] =
-    ??? /// abandoned
+  def repair(damaged: Point): Option[(Board, Point, Point)] =
+    val patch = findPatch(damaged)
+    val tunnels = findExits(patch).map:
+      case (p, d) => p -> tunnel(p -> d)
+
+    val (loops, connections) = tunnels.partition:
+      case (start, end) => patch.contains(end)
+
+    // def search(start: (Point, Dir), end: Point, blocked: Set[Point]): List[Map[Point, Tile]] =
+    //   val (p, back) = start
+    //   // val next = for
+    //   //   forward <- Dir.values.filterNot(_ == back)
+    //   // yield ???
+    //   ???
+
+    Option.when(connections.sizeIs == 2):
+      ???
+
 
   def connectedBy(p: Point): (Point, Point) =
     val t = tileAt(p)
@@ -134,60 +149,18 @@ extension(board: Board)
     val List(c1, c2) = cs.toList
     (c1, c2)
 
-  def tunnel(exit: Point): (Point, Int) =
-    assert(tileAt(exit).isTrace)
-    def search(from: Point, dist: Int, visited: Set[Point]): (Point, Int) =
-      if tileAt(from).isDamaged then (from, dist) else
+  def tunnel(start: (Point, Dir)): Point =
+    def search(from: Point, visited: Set[Point]): Point =
+      if tileAt(from).isDamaged then from else
         val (p1, p2) = connectedBy(from)
         if visited(p1) then
-          search(p2, dist+1, visited+from)
+          search(p2, visited+from)
         else
-          search(p1, dist+1, visited+from)
-    val back =
-      val (p1, p2) = connectedBy(exit)
-      if tileAt(p1).isDamaged then p1 else p2
-    search(exit, 1, Set(back))
-
-  def longestPathFrom(start: Point) =
-    import collection.mutable.{Map, PriorityQueue}
-    val cost = Map(start -> 0)
-    // val repair = Map.empty[Point, Tile]
-    val pq = PriorityQueue.empty[Point](using Ordering.by(cost))
-    var visiting = start
-    val maxCost = board.values.count(!_.isObstructed) // TODO: verify not off-by-one?
-    while cost(start) < maxCost do
-      println(s"visiting: $visiting (${cost(visiting)})")
-      val candidates = visiting.adjacent
-        .filter(inBounds)
-        .filterNot(tileAt(_).isObstructed)
-        .filter:
-          case p if tileAt(p).isTrace =>
-            tileAt(p).openTo((visiting - p).toDir).tap: b =>
-              println(s"open to retuning from $p: $b")
-          case _ => true
-        .filterNot: p =>
-          if tileAt(p).isTrace then
-            val (exit, dist) = tunnel(p)
-            cost.contains(exit)
-          else cost.contains(p)
-
-      if candidates.isEmpty then
-        // remove dead end from cost
-        println(s"found dead end: $visiting")
-        cost.remove(visiting)
-      else
-        candidates.foreach: p =>
-          if tileAt(p).isTrace then
-            val (exit, dist) = tunnel(p)
-            cost(exit) = cost(visiting) + dist
-            pq.enqueue(exit)
-            // TODO: figure out tunnel shape
-          else
-            cost(p) = cost(visiting) + 1
-            pq.enqueue(p)
-            // TODO: figure out tunnel shape
-        visiting = pq.dequeue()
-    cost
+          search(p1, visited+from)
+    val (p, d) = start
+    require(tileAt(p).isDamaged)
+    require(tileAt(p.move(d)).isTrace)
+    search(p.move(d), Set(p))
 
   // def repair: Board =
   //   val start = board.values.find(_.isDamaged).get
@@ -224,9 +197,7 @@ type Patch = Set[Point]
     .find(endState.tileAt(_).isDamaged)
     .get
 
-  println(s"starting from $start ${endState.tileAt(start)}")
-  val costMap = endState.longestPathFrom(start)
-  costMap.toList.sortBy(_._2) foreach println
+  println(start)
 
   // println:
   //   area.draw: p =>

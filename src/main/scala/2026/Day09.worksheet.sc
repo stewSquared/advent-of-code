@@ -23,6 +23,28 @@ val endState = states.zip(states.tail).collectFirst:
   case (s, t) if s == t => s
 .get
 
+endState.tileAt(Point(0, 0))
+endState.tileAt(Point(0, 1))
+endState.tunnel(Point(0, 1).n)
+endState.tileAt(Point(3,6))
+
+
+
+val patch = endState.findPatch(Point(0, 1))
+patch foreach println
+
+val entrances = endState.findExits(patch).toList
+entrances foreach println
+entrances.map(endState.tileAt)
+
+val exits = entrances.map(endState.tunnel)
+exits foreach println
+exits.map(endState.tileAt)
+
+
+
+endState.tunnel(entrances.head)
+
 endState.tileAt(Point(3,113))
 endState.tileAt(Point(16,104))
 
@@ -37,6 +59,8 @@ endState.values.size
 
 val ans1 = endState.cost
 println(ans1)
+
+assert(ans1 == 8027335701L)
 
 endState.tunnel(Point(0,0))
 
