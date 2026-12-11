@@ -32,7 +32,10 @@ case class Var(name: String) extends Expr // unknowns -- no more lookups for sub
 // unknowns need to be factored out
 case class Plus(a: Expr, p: Point) extends Expr
 case class Mid(a: Expr, b: Expr) extends Expr
-case class Flip(a: Expr, b: Expr) extends Expr // go from a to b, then go that distance again
+
+// go from a to b, then go that distance again
+// "flip" a across b
+case class Flip(a: Expr, b: Expr) extends Expr
 
 sealed trait Expr:
   def reduce: Expr = this match
@@ -45,27 +48,34 @@ sealed trait Expr:
       val b = a.reduce
       if b == a then this else Plus(b, v).reduce
 
-    // trivial evaluations
-    case Mid(Lit(p), Lit(q)) => Lit(between(p, q))
-    case Mid(x: Var, y: Var) if x == y => x
+    // basically, stopping point should be Plus(Var(_), v) or Lit?
 
-    // factor out unknown
-    case Mid(x: Var, Plus(y: Var, v: Point)) if x == y =>
-      Plus(x, v.half)
-    case Mid(Plus(y: Var, v: Point), x: Var) if x == y =>
-      Plus(x, v.half)
-    case Mid(Plus(x: Var, v: Point), Plus(y: Var, u: Point)) if x == y =>
-      Plus(x, between(u, v))
+    // literal evaluations
+    case Mid(Lit(p), Lit(q)) => Lit(between(p, q))
+    case Flip(Lit(p), Lit(q)) => Lit(q * 2 - p)
+
+    // degenrate evaluations
+    case Mid(a, b) if a == b => a.reduce
+    case Flip(a, b) if a == b => a.reduce
 
     // factor out plus
-    case Mid(a, Plus(b, v)) => Plus(Mid(a, b), v / 2)
-    case Mid(Plus(a, v), b) => Plus(Mid(a, b), v / 2)
-    case Mid(Plus(a, v), Plus(b, u)) => Plus(Mid(a, b), between(v, u))
+    case Mid(Plus(a, v), b) => Plus(Mid(a, b), v / 2).reduce
+    case Mid(a, Plus(b, v)) => Plus(Mid(a, b), v / 2).reduce
+    case Flip(Plus(a, v), b) => Plus(Flip(a, b), -v).reduce
+    case Flip(a, Plus(b, v)) => Plus(Flip(a, b), v*2).reduce
 
     // nested mid
+    // maybe not needed -- need test cases
     // case Mid(a, Mid(b, c)) if a == c => ???
     // case Mid(Mid(a, b), Mid(c, d)) if b == d => Mid(Mid(a, c), b)
     // nested mid -> flip
+
+    case Mid(Flip(a, b), c) => ???
+
+    case Flip(a, Mid(b, c)) if a == b => c
+    case Flip(a, Mid(b, c)) if a == c => b
+
+    case Flip(Mid(a, b), c) => ???
 
     // exhaust recursive reductions if available
     case Mid(a, b) =>
@@ -74,13 +84,11 @@ sealed trait Expr:
       if a == a2 && b == b2 then this
       else Mid(a2, b2).reduce
 
-    case Flip(x: Var, Plus(y: Var, v)) if x == y =>
-      Plus(x, v*2)
-    case Flip(Plus(x: Var, v), y: Var) if x == y =>
-      Plus(x, -v)
-    case Flip(Plus(x: Var, v), Plus(y: Var, u)) if x == y =>
-      Plus(x, u + u - v - v)
-    case Flip(x: Var, y: Var) if x == y => x
+    case Flip(a, b) =>
+      val a2 = a.reduce
+      val b2 = b.reduce
+      if a == a2 && b == b2 then this
+      else Flip(a2, b2).reduce
 
   end reduce
 
@@ -92,29 +100,29 @@ D is +3,0 from B
 Y is between C and D
 Y is at 5,5"""
 
-val x = Var("X")
-val y = Lit(Point(5,5))
-y.p
-val a = Var("A")
-val b = Var("B")
-val c = Var("C")
-val d = Var("D")
+// val x = Var("X")
+// val y = Lit(Point(5,5))
+// y.p
+// val a = Var("A")
+// val b = Var("B")
+// val c = Var("C")
+// val d = Var("D")
 
-val v = Point(0, 1)
-val u = Point(0, 3)
+// val v = Point(0, 1)
+// val u = Point(0, 3)
 
-x
-Mid(a, b)
-Mid(Plus(c,-v), b)
-Mid(Plus(Flip(d, y),-v), b)
-Mid(Plus(Flip(Plus(b,u), y),-v), b)
-Mid(Plus(Plus(Flip(b, y), -u), -v), b)
-Mid(Plus(Plus(Flip(b, y), -u), -v), b)
-Mid(Plus(Flip(b, y), -u -v), b)
+// x
+// Mid(a, b)
+// Mid(Plus(c,-v), b)
+// Mid(Plus(Flip(d, y),-v), b)
+// Mid(Plus(Flip(Plus(b,u), y),-v), b)
+// Mid(Plus(Plus(Flip(b, y), -u), -v), b)
+// Mid(Plus(Plus(Flip(b, y), -u), -v), b)
+// Mid(Plus(Flip(b, y), -u -v), b)
 // Plus(Avg(Past(b, y), b), (-u - v) / 2)
 // Plus(y, (-u - v) / 2)
 
-(y.p * 2) - u - v
+// (y.p * 2) - u - v
 // ((y.p * 2) - u - v) / 2
 
 
