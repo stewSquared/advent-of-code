@@ -174,7 +174,12 @@ case class Interval[N : Integral](min: N, max: N):
       disjoint.flatMap(_.diff(n))
 
   def union(r: Interval[N]): List[Interval[N]] =
-    if intersect(r).isEmpty then List(this, r)
+    if intersect(r).isEmpty then
+      if this.max + summon[Integral[N]].one == r.min then
+        List(Interval(min min r.min, max max r.max))
+      else if r.max + summon[Integral[N]].one == this.min then
+        List(Interval(min min r.min, max max r.max))
+      else List()
     else List(Interval(min min r.min, max max r.max))
 
   def union(intervals: Seq[Interval[N]]): List[Interval[N]] =
