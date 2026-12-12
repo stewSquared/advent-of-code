@@ -29,43 +29,54 @@ sealed trait Expr:
     //     range.dropUntil(y)
 
     case Plus(x) => List(range.shift(-x))
-    case SubFrom(x) => List(Interval(this.rev(range.min).head, this.rev(range.max).head))
+    case SubFrom(x) => List(
+      Interval(
+        this.rev(range.min).head,
+        this.rev(range.max).head))
     case SubFromIf(x, Lt(y)) =>
-      if range.min >= y then List(range)
-      else if range.max < y then SubFrom(x).rev(range)
-      else
-        val subbed = SubFrom(x).rev(range.copy(max = y - 1)).head
-        val copied = range.copy(min = y)
-        subbed.union(copied)
+      val ranges = for
+        copied <- Option.when(range.max >= y)(range.copy(min = y))
+        subbed <- Option.when(range.max > x - y)(
+          Interval(
+            SubFrom(x).rev(range.min).head,
+            SubFrom(x).rev(x - y - 1).head))
+      yield copied.union(subbed)
+      ranges.toList.flatten
     case SubFromIf(x, Gt(y)) =>
-      if range.max <= y then List(range)
-      else if range.min > y then SubFrom(x).rev(range)
-      else
-        val subbed = SubFrom(x).rev(range.copy(min = y + 1)).head
-        val copied = range.copy(max = y)
-        subbed.union(copied)
+      val ranges = for
+        copied <- Option.when(range.min <= y)(range.copy(max = y))
+        subbed <- Option.when(range.min < x - y)(
+          Interval(
+            SubFrom(x).rev(range.min).head,
+            SubFrom(x).rev(x - y - 1).head))
+      yield copied.union(subbed)
+      ranges.toList.flatten
     case PlusIf(x, Lt(y)) =>
-      if range.min >= y then List(range)
-      else if range.max < y then Plus(x).rev(range)
-      else
-        val subbed = Plus(x).rev(range.copy(max = y - 1)).head
-        val copied = range.copy(min = y)
-        subbed.union(copied)
+      val ranges = for
+        copied <- Option.when(range.max >= y)(range.copy(min = y))
+        subbed <- Option.when(range.min < y + x)(
+          Interval(
+            Plus(x).rev(range.min).head,
+            Plus(x).rev(y + x).head
+          )
+        )
+      yield copied.union(subbed)
+      ranges.toList.flatten
     case PlusIf(x, Gt(y)) =>
-      if range.max <= y then List(range)
-      else if range.min > y then Plus(x).rev(range)
-      else
-        val subbed = Plus(x).rev(range.copy(min = y + 1)).head
-        val copied = range.copy(max = y)
-        subbed.union(copied)
+      val ranges = for
+        copied <- Option.when(range.min <= y)(range.copy(max = y))
+        subbed <- Option.when(range.min > y + x)(
+          Interval(
+            Plus(x).rev(y + x).head,
+            Plus(x).rev(range.max).head
+          )
+        )
+      yield copied.union(subbed)
+      ranges.toList.flatten
 
   def rev(result: Long): List[Long] = this match
     case Plus(x) => List(result - x)
     case SubFrom(x) => List(x - result)
-    case SubFromIf(x, Lt(y)) => List(
-      Option.when(result >= y)(result),
-      Option.when(result > x - y)(x - result)
-    ).flatten
     case PlusIf(x, Lt(y)) => List(
       Option.when(result >= y)(result),
       Option.when(result < y + x)(result - x)
@@ -73,6 +84,10 @@ sealed trait Expr:
     case PlusIf(x, Gt(y)) => List(
       Option.when(result <= y)(result),
       Option.when(result > y + x)(result - x)
+    ).flatten
+    case SubFromIf(x, Lt(y)) => List(
+      Option.when(result >= y)(result),
+      Option.when(result > x - y)(x - result)
     ).flatten
     case SubFromIf(x, Gt(y)) => List(
       Option.when(result <= y)(result),
@@ -189,12 +204,22 @@ case class SubFromIf(x: Long, cond: Cond) extends Expr
     case s"acc = $x - acc" =>
       SubFrom(x.toLong)
 
-  val ans2 = exprs.reverse.scanLeft(List(Interval(2026L, 2026L))):
-    case (ns, expr) =>
-      println(s"$expr $ns")
+
+  exprs.zipWithIndex.reverse.take(70).scanLeft(Vector(2026L)):
+    case (ns, (expr, i)) =>
+      val min = ns.head
+      val max = ns.last
+      println(s"$i: $min to $max ${ns.size} $expr")
+      ns.flatMap(expr.rev).sorted
+  .last
+  .size
+
+  // val ans2 = exprs.reverse.take(20).scanLeft(List(2026L)):
+  val ans2 = exprs.zipWithIndex.reverse.take(70).scanLeft(List(Interval(2026L, 2026L))):
+    case (ns, (expr, i)) =>
+      println(s"$i: ${ns.map(n => s"$n ${n.size}").mkString(" ")} ${ns.size} $expr")
       ns.flatMap(expr.rev)
-  .take(50)
-  .tapEach(println)
+  // .tapEach(println)
   .last
   .size
 

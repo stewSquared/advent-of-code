@@ -22,6 +22,29 @@ val exprs = input.collect:
   case s"acc = $x - acc" =>
     SubFrom(x.toLong)
 
+// TODO, debug this.
+
+// 110: 9028 to 69585 60558 PlusIf(-3602,Lt(72790))
+// 109: 12630 to 72789 60160 SubFrom(85278)
+
+// 110: 9412..69201 59790 1 PlusIf(-3602,Lt(72790))
+// 109:  0 SubFrom(85278)
+
+
+SubFromIf(4391,Gt(2195)).rev(2195)
+SubFrom(4391).rev(2195)
+
+Interval(9412, 69201)
+PlusIf(-3602,Lt(72790))
+
+72790 + -3602
+
+// (result < y + x)(result - x)
+PlusIf(-3602,Lt(72790)).rev(9412L)
+PlusIf(-3602,Lt(72790)).rev(69201L)
+
+
+
 aoc.util.input(2026, 11).size
 
 aoc.util.input(2026, 11).map(Expr.parse).count(_.hasCond)
