@@ -18,6 +18,47 @@ sealed trait Expr:
     case PlusIf(x, cond) => true
     case SubFromIf(x, cond) => true
 
+  // TODO: verify this identity
+  // range.flip.shift(x) == range.shift(x).flip
+
+  def rev(range: Interval[Long]): List[Interval[Long]] = this match
+    // case Plus(x) => List(range.shift(-x))
+    // case SubFrom(x) => List(range.flip.shift(x))
+    // case SubFromIf(x, Lt(y)) =>
+    //   range.takeUntil(y - 1).flip.shift(x).union
+    //     range.dropUntil(y)
+
+    case Plus(x) => List(range.shift(-x))
+    case SubFrom(x) => List(Interval(this.rev(range.min).head, this.rev(range.max).head))
+    case SubFromIf(x, Lt(y)) =>
+      if range.min >= y then List(range)
+      else if range.max < y then SubFrom(x).rev(range)
+      else
+        val subbed = SubFrom(x).rev(range.copy(max = y - 1)).head
+        val copied = range.copy(min = y)
+        subbed.union(copied)
+    case SubFromIf(x, Gt(y)) =>
+      if range.max <= y then List(range)
+      else if range.min > y then SubFrom(x).rev(range)
+      else
+        val subbed = SubFrom(x).rev(range.copy(min = y + 1)).head
+        val copied = range.copy(max = y)
+        subbed.union(copied)
+    case PlusIf(x, Lt(y)) =>
+      if range.min >= y then List(range)
+      else if range.max < y then Plus(x).rev(range)
+      else
+        val subbed = Plus(x).rev(range.copy(max = y - 1)).head
+        val copied = range.copy(min = y)
+        subbed.union(copied)
+    case PlusIf(x, Gt(y)) =>
+      if range.max <= y then List(range)
+      else if range.min > y then Plus(x).rev(range)
+      else
+        val subbed = Plus(x).rev(range.copy(min = y + 1)).head
+        val copied = range.copy(max = y)
+        subbed.union(copied)
+
   def rev(result: Long): List[Long] = this match
     case Plus(x) => List(result - x)
     case SubFrom(x) => List(x - result)
@@ -148,19 +189,22 @@ case class SubFromIf(x: Long, cond: Cond) extends Expr
     case s"acc = $x - acc" =>
       SubFrom(x.toLong)
 
-  // exprs.reverse.foldLeft(List(2026L)):
-  //   case (ns, expr) =>
-  //     ns.flatMap(expr.rev).sorted
-  // .sorted.mkString(" ")
-  // .tap(println)
-
-  val ans2 = exprs.zipWithIndex.reverse.foldLeft(List(2026L)):
-    case (ns, (expr, i)) =>
-      println(s"$i: possibilities: ${ns.size}")
-      // ns.filter(n => expr.codomain.exists(_.contains(n)))
-      //   .flatMap(expr.rev)
+  val ans2 = exprs.reverse.scanLeft(List(Interval(2026L, 2026L))):
+    case (ns, expr) =>
+      println(s"$expr $ns")
       ns.flatMap(expr.rev)
-        // .distinct
-  .distinct.size
+  .take(50)
+  .tapEach(println)
+  .last
+  .size
+
+  // val ans2 = exprs.zipWithIndex.reverse.take(50).scanLeft(List(2026L)):
+  //   case (ns, (expr, i)) =>
+  //     // println(s"$i: possibilities: ${ns.size}")
+  //     ns.flatMap(expr.rev).sorted
+  // .takeWhile(_.length < 100)
+  // .tapEach(vec => println(vec))
+  // .last
+  // .distinct.size
 
   println(ans2)
