@@ -244,6 +244,15 @@ case class Area(xRange: Range, yRange: Range):
       sb.addOne('\n')
     sb.result()
 
+  def drawWide(f: Point => Char): String =
+    val sb = collection.mutable.StringBuilder()
+    for y <- yRange do
+      for x <- xRange do
+        sb.addOne(f(Point(x, y)))
+        sb.addOne(f(Point(x, y)))
+      sb.addOne('\n')
+    sb.result()
+
   def intersect(a: Area): Option[Area] =
     for
       xInterval <- Interval(xRange).intersect(Interval(a.xRange))
