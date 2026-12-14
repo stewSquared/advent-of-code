@@ -35,27 +35,14 @@ val exits = Map(
 )
 
 def mundaneCostMap(mundane: Grid): Map[(Dir, Dir), Long] =
-  def search(
-    visited: Set[Point],
-    visiting: Set[Point],
-    dist: Long
-  ): Map[Dir, Long] =
-    if visiting.isEmpty then Map.empty else
-      val costs = exits.collect:
-        case (d, p) if visiting(p) => d -> dist
-      val next = visiting
-        .flatMap(_.adjacent)
-        .diff(visited)
-        .filter(area.contains)
-        .filterNot(mundane(_) == '#')
-      costs ++ search(visited.union(visiting), next, dist + 1)
-
-  exits.toList.map:
-    case (d, e) =>
-      val costs = search(Set.empty, Set(e), 0)
-      (costs - d).map:
-        case (d2, dist) => ((d, d2), dist)
-  .reduce(_ ++ _)
+  Expansion(mundane, Map(
+    '#' -> Map.empty,
+    '.' -> Map.from:
+      for
+        d1 <- Dir.values
+        d2 <- Dir.values if d2 != d1
+      yield (d1, d2) -> 0L
+  )).costMap
 
 case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
   case class State(pos: Point, dir: Dir)
