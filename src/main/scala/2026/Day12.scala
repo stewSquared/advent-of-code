@@ -76,6 +76,38 @@ case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
           List((d1, d2) -> dist, (d2, d1) -> dist)
         .getOrElse(Nil)
 
+case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
+  case class State(pos: Point, dir: Dir)
+
+  def costsAt(p: Point) = Option.when(area.contains(p))(lower(recursive(p)))
+
+  def adj(state: State): List[(State, Long)] =
+    for
+      exit <- Dir.values.toList if exit != state.dir
+      costs <- costsAt(state.pos)
+      cost <- costs.get(state.dir -> exit)
+    yield State(state.pos.move(exit), exit.reverse) -> (cost + 1)
+
+  def search(start: State, goal: State): Option[Long] =
+    import collection.mutable.{PriorityQueue, Map}
+    val minCost = Map[State, Long](start -> 0)
+    val pq = PriorityQueue[State](start)(using Ordering.by(minCost)).reverse
+    while pq.nonEmpty && pq.head != goal do
+      val visiting = pq.dequeue()
+      for (nextState, dist) <- adj(visiting) do
+        minCost(nextState) = dist + minCost(visiting)
+        pq.enqueue(nextState)
+    minCost.get(goal).map(_ - 1)
+
+  def costMap: CostMap = Map.from:
+    Dir.values.combinations(2).toList.flatMap:
+      case Array(d1, d2) =>
+        val start = State(exits(d1), d1)
+        val goal = State(exits(d2).move(d2), d2.reverse)
+        search(start, goal).map: dist =>
+          List((d1, d2) -> dist, (d2, d1) -> dist)
+        .getOrElse(Nil)
+
 @main def main(): Unit =
   def costMaps(expansions: Int): Map[Id, CostMap] =
     if expansions == 0 then Map.from:
