@@ -13,61 +13,6 @@ case class Room(
   recursive: Vector[String],
   mundane: Vector[String])
 
-enum RoomType:
-  case Blocked
-  case NS, EW, NE, NW, SE, SW
-  case NSE, NSW, NEW, SEW
-  case NSEW
-
-  def toChar = this match
-    case Blocked => ' '
-    case NS => '║'
-    case EW => '═'
-    case NE => '╚'
-    case NW => '╝'
-    case SE => '╔'
-    case SW => '╗'
-    case NSE => '╠'
-    case NSW => '╣'
-    case NEW => '╩'
-    case SEW => '╦'
-    case NSEW => '╬'
-
-  def openTo: Set[Dir] =
-    import aoc.Dir.*
-    this match
-      case Blocked => Set()
-      case NS => Set(N,S)
-      case EW => Set(E,W)
-      case NE => Set(N,E)
-      case NW => Set(N,W)
-      case SE => Set(S,E)
-      case SW => Set(S,W)
-      case NSE => Set(N,S,E)
-      case NSW => Set(N,S,W)
-      case NEW => Set(N,E,W)
-      case SEW => Set(S,E,W)
-      case NSEW => Set(N,S,E,W)
-
-object RoomType:
-  def forDir(d: Dir) = d match
-    case Dir.N => Set(NS, NE, NW, NSE, NSW, NEW, NSEW)
-    case Dir.S => Set(NS, SE, SW, NSE, NSW, SEW, NSEW)
-    case Dir.E => Set(NE, SE, EW, NSE, NEW, SEW, NSEW)
-    case Dir.W => Set(NW, SW, EW, NSW, NEW, SEW, NSEW)
-
-def roomType(costMap: Map[(Dir, Dir), Long]): RoomType =
-  val dirs = costMap.keySet.map(_._1)
-  if Dir.values.forall(dirs.contains) then
-    assert(costMap.size == 12)
-    RoomType.NSEW
-  else if costMap.isEmpty then RoomType.Blocked
-  else dirs
-    .map(RoomType.forDir)
-    .reduce(_ intersect _)
-    .excl(RoomType.NSEW)
-    .head
-
 val rooms = List.from:
   Iterator.unfold(aoc.util.input(2026, 12)): input =>
     Option.when(input.nonEmpty):

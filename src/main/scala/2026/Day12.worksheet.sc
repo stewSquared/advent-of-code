@@ -1,6 +1,6 @@
 import util.chaining.*
 
-import aoc.{Area, Point, Dir}
+import aoc.{Area, Point, Dir, Junction => RoomType}
 
 import `2026`.`12`.*
 
@@ -38,7 +38,7 @@ val costMaps = Map.from[Char, Map[(Dir, Dir), Long]]:
 
 val roomTypes = Map.from[Char, RoomType]:
   rooms.map: room =>
-    room.id -> roomType(costMaps(room.id))
+    room.id -> RoomType.from(costMaps(room.id).keySet.map(_._1))
 
 def flood(rec: Map[Point, RoomType], edge: Set[Point]): Set[Point] =
   def adj(p: Point): Set[Point] =
