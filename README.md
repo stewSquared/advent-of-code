@@ -18,7 +18,7 @@ Individual solutions:
 |---|---|---|---|
 |[01](src/main/scala/2026/Day01.worksheet.sc)|[02](src/main/scala/2026/Day02.worksheet.sc)|[03](src/main/scala/2026/Day03.worksheet.sc)|[04](src/main/scala/2026/Day04.worksheet.sc)|
 |[05](src/main/scala/2026/Day05.worksheet.sc)|[06](src/main/scala/2026/Day06.worksheet.sc)|[07](src/main/scala/2026/Day07.worksheet.sc)|[08](src/main/scala/2026/Day08.worksheet.sc)|
-|[09](src/main/scala/2026/Day09.worksheet.sc)|[10](src/main/scala/2026/Day10.worksheet.sc)|[11](src/main/scala/2026/Day11.worksheet.sc)|[12](src/main/scala/2026/Day12.worksheet.sc)|
+|[09](src/main/scala/2026/Day09.worksheet.sc)|[10](src/main/scala/2026/Day10.worksheet.sc)|[11](src/main/scala/2026/Day11.worksheet.sc)|[12](src/main/scala/2026/Day12.scala)|
 
 ## Usage
 
