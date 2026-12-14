@@ -27,7 +27,7 @@ val area = Area(rooms.head.mundane)
 val size = area.width
 val mid = size / 2
 
-val exits = Map(
+val doors = Map(
   Dir.N -> Point(mid, area.top),
   Dir.S -> Point(mid, area.bot),
   Dir.E -> Point(area.right, mid),
@@ -45,36 +45,34 @@ def mundaneCostMap(mundane: Grid): Map[(Dir, Dir), Long] =
   )).costMap
 
 case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
-  case class State(pos: Point, dir: Dir)
+  case class State(pos: Point, dir: Dir, cost: Long)
 
   def costsAt(p: Point) = Option.when(area.contains(p))(lower(recursive(p)))
 
-  def adj(state: State): List[(State, Long)] =
+  def adj(state: State): List[State] =
     for
       exit <- Dir.values.toList if exit != state.dir
       costs <- costsAt(state.pos)
       cost <- costs.get(state.dir -> exit)
-    yield State(state.pos.move(exit), exit.reverse) -> (cost + 1)
+    yield State(state.pos.move(exit), exit.reverse, state.cost + cost + 1)
 
-  def search(start: State, goal: State): Option[Long] =
-    import collection.mutable.{PriorityQueue, Map}
-    val cost = Map[State, Long](start -> 0)
+  def search(enter: Dir, exit: Dir): Option[Long] =
+    import collection.mutable.PriorityQueue
+
     // greedy is sufficient to find the best (only) path
-    def dist(state: State) = state.pos.dist(goal.pos)
-    val pq = PriorityQueue[State](start)(using Ordering.by(dist)).reverse
-    while pq.nonEmpty && pq.head != goal do
-      val visiting = pq.dequeue()
-      for (nextState, dist) <- adj(visiting) do
-        cost(nextState) = dist + cost(visiting)
-        pq.enqueue(nextState)
-    cost.get(goal).map(_ - 1)
+    val start = State(doors(enter), enter, 0)
+    val endPos = doors(exit).move(exit)
+    given Ordering[State] = Ordering.by(_.pos.dist(endPos))
+    val pq = PriorityQueue(start).reverse
+
+    while pq.nonEmpty && pq.head.pos != endPos do
+      adj(pq.dequeue()).foreach(pq.enqueue(_))
+
+    pq.headOption.map(_.cost - 1)
 
   def costMap: CostMap = Map.from:
     Dir.values.combinations(2).toList.flatMap:
-      case Array(d1, d2) =>
-        val start = State(exits(d1), d1)
-        val goal = State(exits(d2).move(d2), d2.reverse)
-        search(start, goal).map: dist =>
+      case Array(d1, d2) => search(d1, d2).map: dist =>
           List((d1, d2) -> dist, (d2, d1) -> dist)
         .getOrElse(Nil)
 

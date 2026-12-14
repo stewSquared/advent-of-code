@@ -16,7 +16,7 @@ def costMap(mundane: Grid): Map[(Dir, Dir), Long] =
     dist: Long
   ): Map[Dir, Long] =
     if visiting.isEmpty then Map.empty else
-      val costs = exits.collect:
+      val costs = doors.collect:
         case (d, p) if visiting(p) => d -> dist
       val next = visiting
         .flatMap(_.adjacent)
@@ -25,7 +25,7 @@ def costMap(mundane: Grid): Map[(Dir, Dir), Long] =
         .filterNot(mundane(_) == '#')
       costs ++ search(visited.union(visiting), next, dist + 1)
 
-  exits.toList.map:
+  doors.toList.map:
     case (d, e) =>
       val costs = search(Set.empty, Set(e), 0)
       (costs - d).map:
