@@ -112,79 +112,46 @@ def mundaneCostMap(mundane: Grid): Map[(Dir, Dir), Long] =
         case (d2, dist) => ((d, d2), dist)
   .reduce(_ ++ _)
 
+case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
+  case class State(pos: Point, dir: Dir)
+
+  def costsAt(p: Point) = Option.when(area.contains(p))(lower(recursive(p)))
+
+  def adj(state: State): List[(State, Long)] =
+    for
+      exit <- Dir.values.toList if exit != state.dir
+      costs <- costsAt(state.pos)
+      cost <- costs.get(state.dir -> exit)
+    yield State(state.pos.move(exit), exit.reverse) -> (cost + 1)
+
+  def search(start: State, goal: State): Option[Long] =
+    import collection.mutable.{PriorityQueue, Map}
+    val minCost = Map[State, Long](start -> 0)
+    val pq = PriorityQueue[State](start)(using Ordering.by(minCost)).reverse
+    while pq.nonEmpty && pq.head != goal do
+      val visiting = pq.dequeue()
+      for (nextState, dist) <- adj(visiting) do
+        minCost(nextState) = dist + minCost(visiting)
+        pq.enqueue(nextState)
+    minCost.get(goal).map(_ - 1)
+
+  def costMap: CostMap = Map.from:
+    Dir.values.combinations(2).toList.flatMap:
+      case Array(d1, d2) =>
+        val start = State(exits(d1), d1)
+        val goal = State(exits(d2).move(d2), d2.reverse)
+        search(start, goal).map: dist =>
+          List((d1, d2) -> dist, (d2, d1) -> dist)
+        .getOrElse(Nil)
+
 @main def main(): Unit =
-  val mundaneCostMaps = Map.from[Id, CostMap]:
-    rooms.map: room =>
-      room.id -> mundaneCostMap(room.mundane)
-
   def costMaps(expansions: Int): Map[Id, CostMap] =
-    if expansions == 0 then mundaneCostMaps else
-      val lower = costMaps(expansions - 1)
-
-      def costMap(recursive: Grid): CostMap =
-        def search(start: (Dir, Point), goal: (Dir, Point)): Option[Long] =
-          // println(s">>> searching $start to $goal")
-          import collection.mutable.{PriorityQueue, Map}
-          val minCost = Map[(Dir, Point), Long](start -> 0)
-          val pq = PriorityQueue[(Dir, Point)](start)(using Ordering.by(minCost)).reverse
-          var visiting = start // not used
-
-          while pq.headOption.forall(_ != goal) && pq.nonEmpty do
-            visiting = pq.dequeue()
-            val id = recursive(visiting._2)
-            val costs = lower(id)
-            // println(s"  costs: $costs")
-            Dir.values.filterNot(_ == visiting._1).flatMap: d =>
-              val nextState = (d.reverse -> visiting._2.move(d))
-              costs.get(visiting._1 -> d).map: cost =>
-                nextState -> (cost + 1)
-            .filterNot:
-              case (state, dist) => minCost.contains(state)
-            .filter:
-              case (state@(_, p), _) =>
-                area.contains(p) || state == goal
-            .foreach:
-              case (state, dist) =>
-                minCost(state) = minCost.get(state).getOrElse(dist + minCost(visiting))
-                pq.enqueue(state)
-          // if minCost.contains(goal) then
-          //   println(s"  $start to $goal: ${minCost(goal)}")
-          // else
-          //   println(s"  $start to $goal: not found, ${minCost.size} states checked")
-          //   val closest = minCost.toList
-          //     .minBy(_._1._2.dist(goal._2))
-          //   println(s"  closest found: $closest")
-          minCost.get(goal).map(_ - 1)
-        end search
-
-        Dir.values.combinations(2).toList.flatMap:
-          case Array(d1, d2) =>
-            // println(s"  finding $d1 to $d2")
-            val start = d1 -> exits(d1)
-            val goal = d2.reverse -> exits(d2).move(d2)
-            search(start, goal).map: dist =>
-              List((d1, d2) -> dist, (d2, d1) -> dist)
-            .getOrElse(Nil)
-        .toMap
-      end costMap
-
-
+    if expansions == 0 then Map.from:
       rooms.map: room =>
-        // println(s"> calculating: ${room.id}")
-        room.id -> costMap(room.recursive)
-      .toMap
+        room.id -> mundaneCostMap(room.mundane)
+    else Map.from:
+      val lower = costMaps(expansions - 1)
+      rooms.map: room =>
+        room.id -> Expansion(room.recursive, lower).costMap
 
-    end if
-
-  println(costMaps(9)('T')(Dir.E, Dir.W))
-  // 20438921
-
-  // 930333342107659
-
-  // costMaps(1) foreach println
-
-  // costMaps(3).foreach:
-  //   case (id, costs) =>
-  //     println(s"subroom $id:")
-  //     costs.foreach:
-  //       case ((from, to), dist) => println(s"$from -> $to: $dist")
+  println(costMaps(9)('T')(Dir.E -> Dir.W))
