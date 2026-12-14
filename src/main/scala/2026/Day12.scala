@@ -126,14 +126,16 @@ case class Expansion(recursive: Grid, lower: Map[Id, CostMap]):
 
   def search(start: State, goal: State): Option[Long] =
     import collection.mutable.{PriorityQueue, Map}
-    val minCost = Map[State, Long](start -> 0)
-    val pq = PriorityQueue[State](start)(using Ordering.by(minCost)).reverse
+    val cost = Map[State, Long](start -> 0)
+    // greedy is sufficient to find the best (only) path
+    def dist(state: State) = state.pos.dist(goal.pos)
+    val pq = PriorityQueue[State](start)(using Ordering.by(dist)).reverse
     while pq.nonEmpty && pq.head != goal do
       val visiting = pq.dequeue()
       for (nextState, dist) <- adj(visiting) do
-        minCost(nextState) = dist + minCost(visiting)
+        cost(nextState) = dist + cost(visiting)
         pq.enqueue(nextState)
-    minCost.get(goal).map(_ - 1)
+    cost.get(goal).map(_ - 1)
 
   def costMap: CostMap = Map.from:
     Dir.values.combinations(2).toList.flatMap:
