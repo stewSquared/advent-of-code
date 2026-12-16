@@ -175,11 +175,11 @@ case class Interval[N : Integral](min: N, max: N):
 
   def union(r: Interval[N]): List[Interval[N]] =
     if intersect(r).isEmpty then
-      if this.max + summon[Integral[N]].one == r.min then
-        List(Interval(min min r.min, max max r.max))
-      else if r.max + summon[Integral[N]].one == this.min then
-        List(Interval(min min r.min, max max r.max))
-      else List()
+      if this.max + one == r.min then
+        List(Interval(this.min, r.max))
+      else if r.max + one == this.min then
+        List(Interval(r.min, this.max))
+      else List(this, r)
     else List(Interval(min min r.min, max max r.max))
 
   def union(intervals: Seq[Interval[N]]): List[Interval[N]] =

@@ -21,58 +21,61 @@ sealed trait Expr:
   // TODO: verify this identity
   // range.flip.shift(x) == range.shift(x).flip
 
-  def rev(range: Interval[Long]): List[Interval[Long]] = this match
-    // case Plus(x) => List(range.shift(-x))
-    // case SubFrom(x) => List(range.flip.shift(x))
-    // case SubFromIf(x, Lt(y)) =>
-    //   range.takeUntil(y - 1).flip.shift(x).union
-    //     range.dropUntil(y)
+  // def apply(range: Interval[Long]): List[Interval[Long]] =
+  //   ???
 
+  def rev(range: Interval[Long]): List[Interval[Long]] = this match
     case Plus(x) => List(range.shift(-x))
     case SubFrom(x) => List(
       Interval(
         this.rev(range.min).head,
         this.rev(range.max).head))
-    case SubFromIf(x, Lt(y)) =>
-      val ranges = for
-        copied <- Option.when(range.max >= y)(range.copy(min = y))
-        subbed <- Option.when(range.max > x - y)(
-          Interval(
-            SubFrom(x).rev(range.min).head,
-            SubFrom(x).rev(x - y - 1).head))
-      yield copied.union(subbed)
-      ranges.toList.flatten
-    case SubFromIf(x, Gt(y)) =>
-      val ranges = for
-        copied <- Option.when(range.min <= y)(range.copy(max = y))
-        subbed <- Option.when(range.min < x - y)(
-          Interval(
-            SubFrom(x).rev(range.min).head,
-            SubFrom(x).rev(x - y - 1).head))
-      yield copied.union(subbed)
-      ranges.toList.flatten
     case PlusIf(x, Lt(y)) =>
-      val ranges = for
-        copied <- Option.when(range.max >= y)(range.copy(min = y))
-        subbed <- Option.when(range.min < y + x)(
-          Interval(
-            Plus(x).rev(range.min).head,
-            Plus(x).rev(y + x).head
-          )
-        )
-      yield copied.union(subbed)
-      ranges.toList.flatten
+      val copied = Option.when(range.max >= y)(range.copy(min = y.max(range.min)))
+      val modded = Option.when(range.min < y + x)(
+        Interval(
+          Plus(x).rev(range.min).head,
+          Plus(x).rev((y + x - 1).min(range.max)).head))
+      val both = for
+        c <- copied
+        m <- modded
+      yield c.union(m)
+      both.getOrElse(copied.toList ++ modded.toList)
     case PlusIf(x, Gt(y)) =>
-      val ranges = for
-        copied <- Option.when(range.min <= y)(range.copy(max = y))
-        subbed <- Option.when(range.min > y + x)(
-          Interval(
-            Plus(x).rev(y + x).head,
-            Plus(x).rev(range.max).head
-          )
+      val copied = Option.when(range.min <= y)(range.copy(max = y.min(range.max)))
+      val modded = Option.when(range.max > y + x)(
+        Interval(
+          Plus(x).rev((y + x + 1).max(range.min)).head,
+          Plus(x).rev(range.max).head
         )
-      yield copied.union(subbed)
-      ranges.toList.flatten
+      )
+      val both = for
+        c <- copied
+        m <- modded
+      yield c.union(m)
+      both.getOrElse(copied.toList ++ modded.toList)
+    case SubFromIf(x, Lt(y)) =>
+      val copied = Option.when(range.max >= y)(range.copy(min = y.max(range.min)))
+      val modded = Option.when(range.max > x - y)(
+        Interval(
+          SubFrom(x).rev((x - y + 1).max(range.min)).head,
+          SubFrom(x).rev(range.max).head))
+      val both = for
+        c <- copied
+        m <- modded
+      yield c.union(m)
+      both.getOrElse(copied.toList ++ modded.toList)
+    case SubFromIf(x, Gt(y)) =>
+      val copied = Option.when(range.min <= y)(range.copy(max = y.min(range.max)))
+      val modded = Option.when(range.min < x - y)(
+        Interval(
+          SubFrom(x).rev(range.min).head,
+          SubFrom(x).rev((x - y - 1).min(range.max)).head))
+      val both = for
+        c <- copied
+        m <- modded
+      yield c.union(m)
+      both.getOrElse(copied.toList ++ modded.toList)
 
   def rev(result: Long): List[Long] = this match
     case Plus(x) => List(result - x)
@@ -205,23 +208,39 @@ case class SubFromIf(x: Long, cond: Cond) extends Expr
       SubFrom(x.toLong)
 
 
-  exprs.zipWithIndex.reverse.take(70).scanLeft(Vector(2026L)):
-    case (ns, (expr, i)) =>
-      val min = ns.head
-      val max = ns.last
-      println(s"$i: $min to $max ${ns.size} $expr")
-      ns.flatMap(expr.rev).sorted
-  .last
-  .size
+  // exprs.zipWithIndex.reverse.take(90).scanLeft(Vector(2026L)):
+  //   case (ns, (expr, i)) =>
+  //     val min = ns.head
+  //     val max = ns.last
+  //     println(s"$i: $min to $max ${ns.size} $expr")
+  //     ns.flatMap(expr.rev).sorted
+  // .last
+  // .size
 
   // val ans2 = exprs.reverse.take(20).scanLeft(List(2026L)):
-  val ans2 = exprs.zipWithIndex.reverse.take(70).scanLeft(List(Interval(2026L, 2026L))):
+  val revs = exprs.zipWithIndex.reverse.scanLeft(List(Interval(2026L, 2026L))):
     case (ns, (expr, i)) =>
-      println(s"$i: ${ns.map(n => s"$n ${n.size}").mkString(" ")} ${ns.size} $expr")
-      ns.flatMap(expr.rev)
-  // .tapEach(println)
-  .last
-  .size
+      // println(s"$i: ${ns.size} ${ns.map(n => s"$n").mkString(" ")} $expr")
+      // println(s"$i: ${ns.map(n => s"$n ${n.size}").mkString(" ")} ${ns.size} $expr")
+      println(ns.size)
+      ns.flatMap(expr.rev).sortBy(_.min)
+
+  val ans2 = revs.last.sortBy(_.min).map(_.size).sum
+
+  println(ans2)
+
+  // 242697312013440
+  // 271785047047647
+  // 306196872696842
+  // 1440434532759739
+
+  // 0: 7 -27145385643242..41397281209186
+  //      -27145385643242..75373919300741
+  //      -27145385643242..109324053438039
+  //      -62061650028891..-28303994269999
+  //      -95730952497232..-62254128407297
+  //      -130642592148046..-96230766498852
+  //      -164311894616387..-96230766498852 Plus(909182082)
 
   // val ans2 = exprs.zipWithIndex.reverse.take(50).scanLeft(List(2026L)):
   //   case (ns, (expr, i)) =>

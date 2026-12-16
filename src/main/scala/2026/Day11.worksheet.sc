@@ -24,26 +24,36 @@ val exprs = input.collect:
 
 // TODO, debug this.
 
-// 110: 9028 to 69585 60558 PlusIf(-3602,Lt(72790))
-// 109: 12630 to 72789 60160 SubFrom(85278)
+// 112: 4176 to 69711 65536 PlusIf(-4978,Lt(25931))
+// 111: 9154 to 69711 60558 SubFrom(78739)
 
-// 110: 9412..69201 59790 1 PlusIf(-3602,Lt(72790))
-// 109:  0 SubFrom(85278)
+// 112: 4176..69711 65536 1 PlusIf(-4978,Lt(25931))
+// 111: 9154..74689 65536 1 SubFrom(78739)
 
-
-SubFromIf(4391,Gt(2195)).rev(2195)
-SubFrom(4391).rev(2195)
-
-Interval(9412, 69201)
-PlusIf(-3602,Lt(72790))
-
-72790 + -3602
-
-// (result < y + x)(result - x)
-PlusIf(-3602,Lt(72790)).rev(9412L)
-PlusIf(-3602,Lt(72790)).rev(69201L)
+// 147: 5540 to 5571 32 SubFromIf(11079,Lt(5540))
+// 146: 5508 to 5571 64 Plus(170)
 
 
+
+// 55: -849892319..669874556 1519766876 1 SubFromIf(1366803366,Gt(680839583)
+
+// val min = -849892319L
+// val max = 669874556L
+// val range = Interval(min, max)
+// 1519766876 1
+
+// val x = 1366803366L
+// val y = 680839583L
+// val expr = SubFromIf(x,Gt(y))
+
+// expr.rev(min)
+// expr.rev(max)
+
+// val modded = Interval(expr.rev(max).last, expr.rev(min).last)
+
+// modded.min - range.max
+// modded.union(range)
+// range.union(modded)
 
 aoc.util.input(2026, 11).size
 
@@ -52,9 +62,70 @@ aoc.util.input(2026, 11).map(Expr.parse).count(_.hasCond)
 // aoc.util.input(2026, 11).tap: input =>
 //   val exprs = input.map(Expr.parse)
 
+                                                       Interval(-27145385643242L, 109324053438039L)
+                                     Interval(-62061650028891L, -28303994269999L)
+                   Interval(-95730952497232L, -62254128407297L)
+Interval(-164311894616387L, -96230766498852L)
+
+
+val n1 = Interval(2240056247L, 4894800591L)
+val n2 = Interval(947314594L, 2216694597L)
+val n3 = Interval(-599506535L, 931225367L)
+
+// val x1 = Interval(685963504L, 2216695406L)
+// val y2 = Interval(-599505726L, 669874277L)
+// val e2 = PlusIf(-2845880259,Gt(2223012883))
+
+val x = 153029444L
+val y = 2293495899L
+val e = PlusIf(x,Gt(y))
+
+e.rev(n1)
+e.rev(n2)
+e.rev(n3)
+
+// (range.min <= y)
+// (range.max > y + x)
+
+// copied
+e.rev(n1.min)
+e.rev(y)
+
+// ignored
+y + 1
+y + x + 1
+
+// modded
+e.rev(y + x + 1)
+e.rev(n1.max)
+
+
+val r1 = e.rev(n1).head
+r1.min
+r1.max
+
+val r2 = e.rev(n2).head
+val r3 = e.rev(n3).head
+
+
+r2.max > r2.min
+r3.max > r2.min
+
+r2.min
+r2.max
+
+
+r1.union(r2)
+
+
+// -599506535..4741771147 SubFromIf(-1302588740,Lt(-633087219))
+
+
+
 exprs(0)
 
 exprs(0).codomain
+
 
 exprs(0).codomain
   .flatMap(exprs(1).translate
@@ -120,39 +191,39 @@ val rev = exprs.reverse
 rev(0).rev(2026)
 
 
-val r2 = rev(0).rev(2026)
-  .flatMap(rev(1).rev)
-  .flatMap(rev(2).rev)
+// val r2 = rev(0).rev(2026)
+//   .flatMap(rev(1).rev)
+//   .flatMap(rev(2).rev)
 
-rev(3).codomain
-
-
-rev(3)
-rev(4).codomain
-
-val r3 = rev(0).rev(2026)
-  .flatMap(rev(1).rev)
-  .flatMap(rev(2).rev)
-  .flatMap(rev(3).rev)
-
-r3
-r3.filter(n => rev(4).codomain.exists(_.contains(n))
-)
-
-r3.flatMap(rev(4).rev)
-r3.filter(n => rev(4).codomain.exists(_.contains(n)))
-  .flatMap(rev(4).rev)
-
-rev(4)
+// rev(3).codomain
 
 
-rev(0).rev(2026)
-  .flatMap(rev(1).rev)
-  .flatMap(rev(2).rev)
-  .flatMap(rev(3).rev)
-  .flatMap(rev(4).rev)
+// rev(3)
+// rev(4).codomain
 
-rev(4).codomain
+// val r3 = rev(0).rev(2026)
+//   .flatMap(rev(1).rev)
+//   .flatMap(rev(2).rev)
+//   .flatMap(rev(3).rev)
+
+// r3
+// r3.filter(n => rev(4).codomain.exists(_.contains(n))
+// )
+
+// r3.flatMap(rev(4).rev)
+// r3.filter(n => rev(4).codomain.exists(_.contains(n)))
+//   .flatMap(rev(4).rev)
+
+// rev(4)
+
+
+// rev(0).rev(2026)
+//   .flatMap(rev(1).rev)
+//   .flatMap(rev(2).rev)
+//   .flatMap(rev(3).rev)
+//   .flatMap(rev(4).rev)
+
+// rev(4).codomain
 
 // List(2026)
 // List(2385)
