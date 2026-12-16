@@ -2,6 +2,8 @@ import aoc.Point
 
 val input = aoc.util.input(2026, 7)
 
+input.size
+
 enum Inst:
   case At(p: Point)
   case From(y: String, v: Point, x: String)
@@ -18,6 +20,19 @@ def point(s: String): Point =
   val s"$x,$y" = s
   Point(x.toInt, y.toInt)
 
+println:
+  input.flatMap:
+    case s"$x is at $p" =>
+      List(s"$x -- \"$p\"")
+    case s"$y is $v from $x" =>
+      List(s"$y -- $x")
+    case s"$z is between $x and $y" =>
+      List(
+        s"$z -- $x[style=dashed]",
+        s"$z -- $y[style=dashed]"
+      )
+  .mkString("graph G {\n", "\n" ,"\n}")
+
 val instructions: Map[String, List[Inst]] =
   input.flatMap:
     case s"$x is at $p" => List(x -> At(point(p)))
@@ -28,6 +43,17 @@ val instructions: Map[String, List[Inst]] =
       val inst = Between(z=z, x=x, y=y)
       List(z -> inst, y -> inst, x -> inst)
   .groupMap(_._1)(_._2)
+
+instructions("SBD") foreach println
+
+instructions("SBD") foreach println
+instructions("HTSPVW") foreach println
+instructions("BWFQQB") foreach println
+
+
+// Between(SBD,QTDGF,RHF)
+// From(SBD,Point(-375,-62),PP)
+// Between(HTSPVW,SBD,BWFQQB)
 
 def past(p: Point, q: Point): Point = q + (q - p)
 
